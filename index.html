@@ -25,13 +25,22 @@
           <button id="btn-bag" class="hud-btn" title="邮包 (Q)">邮包 Q</button>
           <button id="btn-map" class="hud-btn" title="地图 (M)">地图 M</button>
           <button id="btn-set" class="hud-btn" title="设置 (Esc)">⚙</button>
-          <button id="btn-sound" class="hud-btn" title="声音 (M)">♪</button>
+          <button id="btn-sound" class="hud-btn" aria-label="切换声音 (P)" title="声音 (P)">♪</button>
         </div>
       </div>
       <div id="banner"></div>
-      <div id="toast"></div>
+      <div id="toast" role="status"></div>
       <div id="prompt" class="hidden">空格 · 对话</div>
-      <div id="goal" class="hidden" title="点一下切换目标"></div>
+      <button id="goal" class="hidden" title="打开邮路日志 (J)"></button>
+      <dialog id="journal" aria-labelledby="journal-title">
+        <header><strong id="journal-title">邮路日志</strong><button id="journal-close" autofocus aria-label="关闭日志">关闭</button></header>
+        <div id="journal-body"></div>
+      </dialog>
+      <dialog id="postcard" aria-labelledby="postcard-title">
+        <header><strong id="postcard-title">邮路明信片</strong><button id="postcard-close" autofocus aria-label="关闭明信片">关闭</button></header>
+        <canvas id="postcard-canvas" width="960" height="600" role="img" aria-label="邮路明信片"></canvas>
+        <footer><p id="postcard-note" role="status"></p><button id="postcard-journal">回到日志</button><button id="postcard-save">存成图片</button></footer>
+      </dialog>
 
       <!-- Map -->
       <div id="mapview" class="hidden">
@@ -64,7 +73,7 @@
       <div id="dialogue" class="hidden">
         <canvas id="portrait" width="48" height="48"></canvas>
         <div class="dlg-body">
-          <div id="dlg-name"></div>
+          <button id="recall" title="最近对话 (H)">回看</button><div id="dlg-name"></div>
           <div id="dlg-text"></div>
           <ol id="dlg-choices"></ol>
           <div id="dlg-more">▼</div>
@@ -74,7 +83,7 @@
       <!-- Bag -->
       <div id="bag" class="hidden">
         <div class="bag-head">
-          <button data-tab="letters" class="tab on">信件</button>
+          <button id="bag-journal" class="tab">日志</button><button id="bag-postcard" class="tab">明信片</button><button data-tab="letters" class="tab on">信件</button>
           <button data-tab="items" class="tab">物品</button>
           <button data-tab="memories" class="tab">记忆</button>
           <button data-tab="stamps" class="tab">邮票</button>
@@ -88,7 +97,7 @@
         <div id="scene-tag"></div>
         <div id="scene-title"></div>
         <div id="scene-text"></div>
-        <div id="scene-hint">空格 继续</div>
+        <button id="scene-hint">继续 · 空格 / 点按</button>
       </div>
 
       <!-- Title -->
@@ -102,7 +111,7 @@
         </div>
         <button id="btn-gallery" class="gal-btn">图鉴 · 结局 / 成就 / 记忆</button>
         <div id="title-endings"></div>
-        <div class="title-keys">方向键 / WASD 移动 · Shift 跑 · 空格 对话 · Q 邮包 · M 地图 · X 汪 · Esc 设置</div>
+        <div class="title-keys">方向键 / WASD 移动 · Shift 跑 · 空格 对话 · Q 邮包 · M 地图 · N 嗅 · X 汪 · C 动作 · K 明信片 · Esc 设置</div>
       </div>
 
       <!-- Ending -->
@@ -121,8 +130,16 @@
         <div id="abtns">
           <button id="t-run">跑</button>
           <button id="t-m" data-key="map">图</button>
+          <button id="t-n" data-key="sniff" aria-label="嗅闻">嗅</button>
+          <button id="t-pose" aria-label="身体语言" aria-expanded="false" aria-controls="pose-bar">姿</button>
           <button id="t-b" data-key="bark">汪</button>
           <button id="t-a" data-key="act">A</button>
+        </div>
+        <div id="pose-bar" class="hidden" role="group" aria-label="身体语言">
+          <button data-pose="sit">坐下</button>
+          <button data-pose="paw">抬爪</button>
+          <button data-pose="wag">摇尾</button>
+          <button data-pose="woof">轻吠</button>
         </div>
       </div>
     </div>
@@ -144,6 +161,7 @@
   <script src="data/story-v12.js"></script>
   <script src="data/world-v13.js"></script>
   <script src="data/story-v13.js"></script>
+  <script src="data/story-body.js"></script>
   <script src="js/state.js"></script>
   <script src="js/map.js"></script>
   <script src="js/input.js"></script>
@@ -151,6 +169,10 @@
   <script src="js/ui.js"></script>
   <script src="js/mini.js"></script>
   <script src="js/extras.js"></script>
+  <script src="js/journal.js"></script>
+  <script src="js/sense.js"></script>
+  <script src="js/body.js"></script>
+  <script src="js/postcard.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

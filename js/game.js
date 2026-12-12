@@ -7,6 +7,7 @@ G.game = (function () {
   let mode = 'title';            // title | play | ending
   let time = 0, last = 0, area = '', titleSel = 1, tint = 0, bellT = -10, talkingTo = null, bumpCD = 0, fade = 0, warping = false;
   const bubbles = [], dust = [];
+  let interactOnArrival = false;
   const DIRV = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
   const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
@@ -21,7 +22,7 @@ G.game = (function () {
     return null;
   }
   function propsVisible() { return G.map.def.props.filter((p) => G.state.test(p.if)); }
-  function propAt(x, y) { return propsVisible().find((p) => p.x === x && p.y === y); }
+  function propAt(x, y) { return G.map.def.props.find(p => p.x === x && p.y === y && G.state.test(p.if)); }
   function blocked(x, y) {
     if (!G.map.walkable(x, y)) return true;
     if (npcAt(x, y)) return true;
@@ -34,7 +35,8 @@ G.game = (function () {
     const f = facing();
     const n = npcAt(f.x, f.y);
     if (n) return { type: 'npc', id: n };
-    const p = propAt(f.x, f.y) || propAt(player.tx, player.ty);
+    const front = propAt(f.x, f.y);
+    const p = front?.talk ? front : propAt(player.tx, player.ty);
     if (p && p.talk) return { type: 'prop', p };
     const b = G.map.building(f.x, f.y);
     if (b) {
@@ -64,6 +66,7 @@ G.game = (function () {
 
   function bark() {
     G.audio.play('bark');
+    G.sense.pulse('bark', player.tx, player.ty);
     G.state.s.counters.barks = (G.state.s.counters.barks || 0) + 1; G.extras.checkAch();
     bubbles.push({ text: '汪！', x: player.x + 8, y: player.y - 4, t: 0, life: 0.9 });
     for (const id in S.npcs) {
@@ -103,6 +106,7 @@ G.game = (function () {
     G.audio.play('step');
     for (let i = 0; i <= 8; i++) { fade = i / 8; await G.wait(18); }
     G.map.use(to);
+    G.state.mark('map', to);
     placePlayer(x, y, dir);
     area = '';
     onArrive(true);
@@ -137,6 +141,7 @@ G.game = (function () {
       }
     }
     if (player.moving) {
+      if (!canAct()) interactOnArrival = false;
       const running = G.input.run !== G.settings.get('autoRun');
       player.anim += dt * (running ? 10.5 : 6.2);
       if (running && player.anim > 0.5 && !player.dusted) { player.dusted = true; if (!G.map.def.indoor) dust.push({ x: player.x + 8, y: player.y + 14, t: 0 }); }
@@ -144,6 +149,8 @@ G.game = (function () {
         player.anim = 1; player.moving = false; player.dusted = false;
         if (Math.random() < 0.5) G.audio.play('step');
         onArrive();
+        if (interactOnArrival && canAct()) act();
+        interactOnArrival = false;
       }
     }
     const k = player.moving ? player.anim : 1;
@@ -156,6 +163,8 @@ G.game = (function () {
     tint = G.lerp(tint, target, Math.min(1, dt * 0.8));
     for (let i = bubbles.length - 1; i >= 0; i--) { bubbles[i].t += dt; if (bubbles[i].t > bubbles[i].life) bubbles.splice(i, 1); }
     for (let i = dust.length - 1; i >= 0; i--) { dust[i].t += dt; if (dust[i].t > 0.4) dust.splice(i, 1); }
+    G.sense.update(dt);
+    G.body.update(dt);
   }
 
   function onArrive(fromWarp) {
@@ -169,6 +178,7 @@ G.game = (function () {
   function pickStamp(id) {
     const st = G.STAMPS.find((x) => x.id === id);
     G.state.apply('f:st_' + id + ';c:stamps+1');
+    G.state.mark('stamp', id);
     G.audio.play('item');
     const n = G.state.s.counters.stamps;
     G.ui.toast('得到邮票「' + st.name + '」（' + n + '/' + G.STAMPS.length + '）' + (n === G.STAMPS.length ? ' · 集齐了！' : ''), 3000);
@@ -226,7 +236,13 @@ G.game = (function () {
       list.push({ y: p.y * T, draw: () => { shadow(p.x * T, p.y * T); ctx.drawImage(spr[dir][id === 'cat' ? fr : 0], p.x * T, p.y * T - (fr && id !== 'cat' ? 1 : 0)); } });
     }
     const dog = G.sprites.get('dog');
-    list.push({ y: player.y + 0.5, draw: () => { shadow(Math.round(player.x), Math.round(player.y)); ctx.drawImage(dog[player.dir][player.moving ? (player.anim < 0.5 ? 1 : 0) : 0], Math.round(player.x), Math.round(player.y) - (player.moving && player.anim < 0.5 ? 1 : 0)); } });
+    list.push({ y: player.y + 0.5, draw: () => {
+      const px = Math.round(player.x), py = Math.round(player.y), img = dog[player.dir][player.moving ? (player.anim < 0.5 ? 1 : 0) : 0], ps = G.body.pose();
+      shadow(px, py);
+      // 身体语言：坐下时压低一截，抬爪轻跳，摇尾左右晃
+      if (ps) { const h = Math.round(img.height * ps.sy); ctx.drawImage(img, px + ps.dx, py + ps.dy + img.height - h, img.width, h); }
+      else ctx.drawImage(img, px, py - (player.moving && player.anim < 0.5 ? 1 : 0));
+    } });
     list.sort((a, b) => a.y - b.y).forEach((o) => o.draw());
 
     // 树冠
@@ -267,12 +283,16 @@ G.game = (function () {
       ctx.fillStyle = 'rgba(246,236,217,.95)'; ctx.fillRect(Math.round(b.x - w / 2), Math.round(yy - 8), Math.round(w), 10);
       ctx.fillStyle = '#2b2118'; ctx.fillText(b.text, Math.round(b.x), Math.round(yy));
     });
+    // 嗅闻 / 汪的感知标记
+    G.sense.draw(ctx);
+    // 身体语言：动作符号、心情气泡、动作条
+    G.body.draw(ctx);
     // 互动提示箭头
     if (mode === 'play' && canAct()) {
       const t = interactTarget();
       if (t) { const f = t.type === 'prop' && propAt(player.tx, player.ty) === t.p ? { x: player.tx, y: player.ty } : facing(); const by = Math.sin(time * 6) > 0 ? 0 : 1; ctx.fillStyle = '#f2c14e'; ctx.fillRect(f.x * T + 6, f.y * T - 9 + by, 4, 2); ctx.fillRect(f.x * T + 7, f.y * T - 7 + by, 2, 2); }
       G.$('#prompt').classList.toggle('hidden', !t);
-      if (t) G.$('#prompt').textContent = t.type === 'npc' ? '空格 · 对话' : t.type === 'door' && t.b.enter && G.state.test(t.b.lock) ? '空格 · 进门' : '空格 · 查看';
+      if (t) G.$('#prompt').textContent = '空格 / A · ' + (t.type === 'npc' ? '和' + S.npcs[t.id].name + '说话' : t.type === 'door' ? (t.b.enter && G.state.test(t.b.lock) ? '进入' : '查看') + t.b.name : '查看');
     } else G.$('#prompt').classList.add('hidden');
     ctx.restore();
 
@@ -388,10 +408,10 @@ G.game = (function () {
     area = G.map.areaAt(player.tx, player.ty); G.$('#hud-area').textContent = area; G.ui.banner(area);
     player.dir = 'left';
     talkingTo = 'xiaowu';
-    G.dialogue.start('wu_intro', () => { talkingTo = null; });
+    G.dialogue.start('wu_intro', () => { talkingTo = null; G.ui.toast('方向键或方向盘散步，空格 / A 问候。邮包里的日志可以嗅闻，地图可以认路。', 6500); });
   }
   function continueGame() {
-    G.state.load();
+    if (!G.state.load()) { G.ui.toast('这份邮路记录暂时读不出来。'); return; }
     const p = G.state.s.player || W.spawn;
     G.map.use(p.map && G.MAPS[p.map] ? p.map : 'town');
     placePlayer(p.x, p.y, p.dir);
@@ -407,6 +427,7 @@ G.game = (function () {
     await G.ui.scene(S.scenes.letter_afu);
     if (!G.state.s.flags.final_read) {
       G.state.apply('f:final_read');
+      G.state.mark('final', 'afu');
       G.state.save(player);
       G.ui.refresh();
       G.ui.toast('去花坡最东边的白房子。他在等你。', 4200);
@@ -445,7 +466,7 @@ G.game = (function () {
     if (a === 'sound') { const on = G.audio.toggle(); G.$('#btn-sound').textContent = on ? '♪' : '✕'; return true; }
     if (a === 'full') { const st = G.$('#stage'); if (document.fullscreenElement) document.exitFullscreen(); else if (st.requestFullscreen) st.requestFullscreen(); return true; }
     if (!canAct()) return false;
-    if (a === 'act') { act(); return true; }
+    if (a === 'act') { if (player.moving) interactOnArrival = true; else act(); return true; }
     if (a === 'bark') { bark(); return true; }
     if (a === 'bag') { G.ui.openBag(); return true; }
     if (a === 'map') { G.extras.openMap(); return true; }

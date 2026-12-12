@@ -1,14 +1,25 @@
 /* v1.2 体验层：设置、当前目标、小地图。 */
 G.settings = (function () {
   const KEY = 'afu-mail-route/settings/v1';
-  const DEF = { text: 'normal', autoRun: false, goal: true, newMarks: true, weather: true };
+  const DEF = { text: 'normal', autoRun: false, goal: true, newMarks: true, weather: true, guide: 'near', sense: true, large: false, contrast: false };
   const DELAY = { slow: 46, normal: 28, fast: 12, instant: 0 };
   let v = Object.assign({}, DEF);
-  try { Object.assign(v, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { /* 忽略 */ }
+  try {
+    const raw = JSON.parse(localStorage.getItem(KEY));
+    for (const key of Object.keys(DEF)) {
+      const value = raw?.[key];
+      if (key === 'text' ? Object.hasOwn(DELAY, value) : key === 'guide' ? ['off', 'soft', 'near'].includes(value) : typeof value === 'boolean') v[key] = value;
+    }
+  } catch (e) { /* 忽略 */ }
+  function apply() {
+    document.body.classList.toggle('large-text', v.large);
+    document.body.classList.toggle('contrast', v.contrast);
+  }
+  apply();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) { /* 忽略 */ } };
   return {
     get: (k) => v[k],
-    set(k, val) { v[k] = val; save(); },
+    set(k, val) { v[k] = val; apply(); save(); },
     textDelay: () => DELAY[v.text] != null ? DELAY[v.text] : 28,
     all: () => v,
   };
@@ -16,7 +27,7 @@ G.settings = (function () {
 
 G.extras = (function () {
   const S = G.STORY;
-  const last = {};               // 每条线上一次的提示，用来判断"刚有进展"
+  const snapshots = new WeakMap();
   let mapOpen = false, setOpen = false, flashT = null;
 
   /* ---------- 当前目标 ---------- */
@@ -32,11 +43,15 @@ G.extras = (function () {
   }
   function goal() {
     const st = G.state.s;
+    if (!snapshots.has(st)) snapshots.set(st, {});
+    const last = snapshots.get(st);
     if (!st.flags.intro_done) return { title: '', hint: '和邮局门口的小吴说说话。' };
     const ls = lines();
     let changed = null;
     ls.forEach((l) => { if (last[l.id] !== undefined && last[l.id] !== l.hint && !l.done) changed = l.id; last[l.id] = l.hint; });
-    if (changed) { st.goal = changed; flash(); }
+    if (st.pinned && !ls.some(line => !line.done && line.id === st.pinned)) st.pinned = null;
+    if (st.pinned) st.goal = st.pinned;
+    else if (changed) { st.goal = changed; flash(); }
     let cur = ls.find((l) => l.id === st.goal && !l.done);
     if (!cur) cur = ls.find((l) => !l.done && !l.side) || ls.find((l) => !l.done);
     if (cur) st.goal = cur.id;
@@ -54,15 +69,7 @@ G.extras = (function () {
     const g = goal();
     const show = G.settings.get('goal') && g.hint && G.game && G.game.mode === 'play';
     el.classList.toggle('hidden', !show);
-    if (show) el.innerHTML = '<b>▸</b> ' + G.esc(g.hint);
-  }
-  // 点目标：切到下一条进行中的线
-  function cycle() {
-    const ls = lines().filter((l) => !l.done);
-    if (!ls.length) return;
-    const i = ls.findIndex((l) => l.id === G.state.s.goal);
-    G.state.s.goal = ls[(i + 1) % ls.length].id;
-    G.audio.play('select'); refresh(); flash();
+    if (show) el.textContent = (g.side ? '支线' : '邮路') + ' › ' + g.hint;
   }
 
   /* ---------- 小地图 ---------- */
@@ -111,9 +118,9 @@ G.extras = (function () {
     }
     // 阿福
     c.fillStyle = '#c0392b'; c.strokeStyle = '#fff'; c.lineWidth = 2;
-    c.beginPath(); c.arc((px + 0.5) * k, (py + 0.5) * k, 6, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.save(); c.translate((px + 0.5) * k, (py + 0.5) * k); c.rotate(Math.PI / 4); c.fillRect(-4,-4,8,8); c.strokeRect(-4,-4,8,8); c.restore();
     const st = G.state.s;
-    G.$('#map-legend').innerHTML = `<span class="dot me"></span>阿福　<span class="dot new"></span>有话要说（${marks}）　<span class="dot"></span>镇上的人　· 邮票 ${st.counters.stamps || 0}/${G.STAMPS.length}　· M 或 Esc 关闭`;
+    G.$('#map-legend').textContent = `◆ 阿福　! 有话要说（${marks}）　● 居民　· 邮票 ${st.counters.stamps || 0}/${G.STAMPS.length}　· M 或 Esc 关闭`;
     G.$('#map-title').textContent = M.name;
   }
 
@@ -162,6 +169,10 @@ G.extras = (function () {
 
   /* ---------- 设置 ---------- */
   const OPTS = [
+    { k: 'guide', name: '嗅闻提示', vals: [['off', '关'], ['soft', '线索'], ['near', '方向']] },
+    { k: 'sense', name: '感知动效（嗅闻气味 / 汪的声波）', vals: [[true, '开'], [false, '关']] },
+    { k: 'large', name: '对话大字', vals: [[false, '关'], [true, '开']] },
+    { k: 'contrast', name: '高对比提示', vals: [[false, '关'], [true, '开']] },
     { k: 'text', name: '文字速度', vals: [['slow', '慢'], ['normal', '中'], ['fast', '快'], ['instant', '瞬间']] },
     { k: 'autoRun', name: '默认跑步（按住 Shift 切换）', vals: [[false, '关'], [true, '开']] },
     { k: 'goal', name: '显示当前目标', vals: [[true, '开'], [false, '关']] },
@@ -174,7 +185,7 @@ G.extras = (function () {
   function renderSettings() {
     const body = G.$('#set-body');
     body.innerHTML = OPTS.map((o, i) => `<div class="opt${i === setSel ? ' sel' : ''}" data-i="${i}"><span>${G.esc(o.name)}</span><span class="vals">${o.vals.map(([v, l]) => `<button data-k="${o.k}" data-v="${JSON.stringify(v).replace(/"/g, '&quot;')}" class="${G.settings.get(o.k) === v ? 'on' : ''}">${l}</button>`).join('')}</span></div>`).join('') +
-      '<p class="keys">方向键 / WASD 移动 · Shift 跑步 · 空格 互动（接飞盘时跳）· X 汪 · Q 邮包 · M 地图 · P 声音 · F 全屏 · Esc 设置</p>';
+      '<p class="keys">方向键 / WASD 移动 · Shift 跑步 · 空格 互动（接飞盘时跳）· N 嗅闻 · X 汪 · C 动作 · Q 邮包 · M 地图 · P 声音 · F 全屏 · Esc 设置</p>';
     body.querySelectorAll('button[data-k]').forEach((b) => b.addEventListener('click', () => { G.settings.set(b.dataset.k, JSON.parse(b.dataset.v)); G.audio.play('select'); renderSettings(); }));
   }
   function stepSetting(d) {
@@ -183,7 +194,7 @@ G.extras = (function () {
   }
 
   function bind() {
-    G.$('#goal').addEventListener('click', cycle);
+    G.$('#goal').addEventListener('click', () => G.game.canAct() && G.journal.open());
     G.$('#btn-map').addEventListener('click', () => (mapOpen ? closeMap() : G.game.canAct() && openMap()));
     G.$('#btn-set').addEventListener('click', () => (setOpen ? closeSettings() : G.game.canAct() && openSettings()));
     G.$('#map-close').addEventListener('click', closeMap);
@@ -217,5 +228,5 @@ G.extras = (function () {
     setInterval(refresh, 1500);
   }
 
-  return { bind, refresh, checkAch, openGallery, closeGallery, openMap, closeMap, openSettings, closeSettings, get open() { return mapOpen || setOpen || galOpen || (G.mini && G.mini.running); }, lines };
+  return { bind, refresh, goal, checkAch, openGallery, closeGallery, openMap, closeMap, openSettings, closeSettings, get open() { return mapOpen || setOpen || galOpen || G.$('#journal').open || G.$('#postcard').open || (G.mini && G.mini.running); }, lines };
 })();

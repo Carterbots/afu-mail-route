@@ -14,12 +14,13 @@ G.input = (function () {
   }
 
   window.addEventListener('keydown', (e) => {
+    if (G.$('#journal').open || G.$('#postcard')?.open) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'Shift') { shift = true; return; }
     const d = DIR[e.code];
     if (d) { e.preventDefault(); if (!e.repeat) press(d); emit('dir:' + d); return; }
     if (/^Digit[1-9]$/.test(e.code)) { emit('num', +e.code.slice(5)); return; }
-    const a = ACT[e.code];
+    const a = ({ KeyJ: 'journal', KeyH: 'history', KeyN: 'sniff', KeyC: 'pose', KeyK: 'postcard' })[e.code] || ACT[e.code];
     if (a) { e.preventDefault(); if (!e.repeat) emit(a); }
   });
   window.addEventListener('keyup', (e) => { if (e.key === 'Shift') shift = false; const d = DIR[e.code]; if (d) release(d); });

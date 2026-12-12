@@ -82,6 +82,7 @@ G.dialogue = (function () {
     }, delay);
   }
   function pageDone() {
+    G.journal.record(G.$('#dlg-name').textContent || '路旁', pages[page]);
     if (page < pages.length - 1) { G.$('#dlg-more').style.visibility = 'visible'; return; }
     afterText();
   }
@@ -120,6 +121,7 @@ G.dialogue = (function () {
   function choose() {
     const c = choices[sel];
     if (!c) return;
+    G.journal.record('阿福', c.t);
     G.audio.play('confirm');
     choices = [];
     G.$('#dlg-choices').innerHTML = '';

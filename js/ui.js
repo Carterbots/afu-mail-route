@@ -68,6 +68,7 @@ G.ui = (function () {
       return;
     }
     G.$('#scene').classList.add('hidden');
+    if (G.game.mode === 'play') G.journal.record(G.$('#scene-title').textContent || G.$('#scene-tag').textContent || '途中', Array.from(lines, line => line.textContent).join('\n'));
     const r = sceneResolve; sceneResolve = null;
     G.audio.play('select');
     r && r();
@@ -164,6 +165,7 @@ G.ui = (function () {
     }));
   }
   function bindBag() {
+    G.$('#scene-hint').addEventListener('click', () => { if (sceneResolve) sceneAdvance(); });
     document.querySelectorAll('.tab[data-tab]').forEach((t) => t.addEventListener('click', () => { bagTab = t.dataset.tab; G.audio.play('select'); renderBag(); }));
     G.$('#bag-close').addEventListener('click', closeBag);
     G.$('#btn-bag').addEventListener('click', () => (bagOpen() ? closeBag() : (G.game.canAct() && openBag())));

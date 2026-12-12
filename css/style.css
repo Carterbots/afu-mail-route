@@ -62,7 +62,7 @@ button { font-family: inherit; cursor: pointer; }
   padding: .3em .8em; border-radius: 4px; font-size: .8em; opacity: 0; transition: opacity .3s; pointer-events: none;
   box-shadow: 0 3px 0 rgba(0,0,0,.35); white-space: nowrap;
 }
-#toast.show { opacity: 1; }
+#toast.show { opacity: 1; z-index: 1; width: max-content; max-width: 90%; white-space: normal; }
 #prompt {
   position: absolute; bottom: .6em; left: 50%; transform: translateX(-50%);
   font-size: .72em; background: rgba(30,22,16,.75); padding: .2em .7em; border-radius: 3px;
@@ -185,6 +185,18 @@ button { font-family: inherit; cursor: pointer; }
   padding: .2em .6em; font-size: .66em; line-height: 1.45; cursor: pointer; transition: border-color .3s, background .3s;
 }
 #goal b { color: var(--gold); }
+#journal { width: min(36rem, 86vw); max-height: 78dvh; padding: 0; color: var(--ink); background: var(--paper); border-radius: .45rem; }
+#journal[open] { display: flex; flex-direction: column; }
+#journal::backdrop { background: rgba(25,20,16,.55); }
+#journal header { display: flex; align-items: center; justify-content: space-between; padding: .6rem 1rem; border-bottom: 1px solid; }
+#journal-body { overflow: auto; padding: 1rem; white-space: pre-line; font-size: clamp(14px, 2vw, 18px); }
+#journal-body section { border-top: 1px solid var(--paper-2); padding: .6em 0; }
+#journal button, #recall { color: var(--ink); background: var(--paper-2); padding: .25em .6em; }
+#recall { float: right; font-size: .72em; }
+.large-text #dlg-text { font-size: 1.12em; }
+.large-text #dialogue { max-height: 85%; overflow: auto; }
+.contrast :is(#goal,#prompt,#toast) { color: white; background: #171411; border: 2px solid white; }
+:focus-visible { outline: 3px solid #337db0; outline-offset: 1px; }
 #goal.flash { border-color: var(--gold); background: rgba(92, 64, 36, .9); animation: goalpop .5s; }
 @keyframes goalpop { 30% { transform: translateX(4px); } }
 #mapview, #settings {
@@ -206,7 +218,7 @@ button { font-family: inherit; cursor: pointer; }
 #set-body .vals button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 #set-body .keys { color: #9b8a73; margin-top: .8em; line-height: 1.6; }
 #t-run.on { background: var(--gold); color: var(--ink); }
-#abtns #t-run, #abtns #t-m { width: 2.4em; height: 2.4em; align-self: flex-end; font-size: .85em; }
+#abtns #t-run, #abtns #t-m, #abtns #t-n, #abtns #t-pose { width: 2.4em; height: 2.4em; align-self: flex-end; font-size: .85em; }
 
 /* v1.3：图鉴、小游戏 */
 #gallery { position: absolute; inset: 6% 8%; background: var(--paper); color: var(--ink); border: 3px solid var(--ink); border-radius: 6px; box-shadow: 0 0 0 3px var(--paper-2), 0 8px 0 rgba(0,0,0,.4); display: flex; flex-direction: column; overflow: hidden; animation: pop .14s ease-out; z-index: 5; }
@@ -222,3 +234,20 @@ button { font-family: inherit; cursor: pointer; }
 #mini-canvas { width: 86%; image-rendering: pixelated; border: 3px solid var(--ink); box-shadow: 0 0 0 3px var(--paper-2); }
 .mini-tip { color: var(--paper); font-size: .7em; margin-top: .5em; opacity: .8; }
 #scene { z-index: 6; }
+
+/* 身体语言：触屏“姿”键展开的动作条，平时折叠 */
+#pose-bar { position: absolute; right: 4%; bottom: calc(8% + 3.8em); display: none; gap: .4em; pointer-events: auto; opacity: .92; }
+#pose-bar:not(.hidden) { display: flex; }
+#pose-bar button { background: rgba(30, 22, 16, .72); border: 2px solid rgba(246, 236, 217, .6); color: #fff; border-radius: 8px; padding: .3em .55em; font-size: .78em; touch-action: none; }
+#abtns #t-pose.on { background: var(--gold); color: var(--ink); }
+#journal-body section.locked { opacity: .55; }
+
+/* 邮路明信片 */
+#postcard { width: min(44rem, 94vw); max-height: 94dvh; padding: 0; color: var(--ink); background: var(--paper); border-radius: .45rem; }
+#postcard[open] { display: flex; flex-direction: column; }
+#postcard::backdrop { background: rgba(25,20,16,.55); }
+#postcard header, #postcard footer { display: flex; align-items: center; gap: .5rem; padding: .6rem 1rem; }
+#postcard header { justify-content: space-between; border-bottom: 1px solid; }
+#postcard-canvas { display: block; width: calc(100% - 2rem); height: auto; max-height: 62dvh; aspect-ratio: 8 / 5; object-fit: contain; margin: .8rem auto 0; box-shadow: 0 2px 6px rgba(43,33,24,.25); }
+#postcard-note { flex: 1; margin: 0; font-size: .85em; color: #7a6a55; }
+#postcard button { color: var(--ink); background: var(--paper-2); padding: .25em .6em; }

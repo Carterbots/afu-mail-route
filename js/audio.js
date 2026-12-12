@@ -37,6 +37,11 @@ G.audio = (function () {
       const o2 = tone(500, 0.12, 'sawtooth', 0.09, 0.2);
       if (o2) { o2.frequency.exponentialRampToValueAtTime(280, ac.currentTime + 0.32); }
     },
+    woof() {
+      if (!ac || !on) return;
+      const o = tone(560, 0.1, 'triangle', 0.08);
+      if (o) o.frequency.exponentialRampToValueAtTime(380, ac.currentTime + 0.09);
+    },
     item() { [659, 784, 988, 1319].forEach((f, i) => tone(f, 0.12, 'square', 0.06, i * 0.07)); },
     letter() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, i * 0.09)); },
     memory() { [392, 494, 587, 740, 880].forEach((f, i) => tone(f, 0.9, 'sine', 0.07, i * 0.16)); },
